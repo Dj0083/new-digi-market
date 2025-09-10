@@ -1,11 +1,13 @@
 const express = require('express');
+const path = require('path');
+
 const cors = require('cors');
 const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
 require('dotenv').config();
 
 const productRoutes = require('./routes/products');
-const categoryRoutes = require('./routes/categories');
+const categoryRoutes = require('./routes/category');
 const cartRoutes = require('./routes/cart');
 const orderRoutes = require('./routes/orders');
 const reviewRoutes = require('./routes/reviews');
@@ -42,6 +44,8 @@ app.use('/api/cart', cartRoutes);
 app.use('/api/orders', orderRoutes);
 app.use('/api/reviews', reviewRoutes);
 app.use('/api/promotions', promotionRoutes);
+// Add this line after your other middleware
+app.use('/images', express.static(path.join(__dirname, '../assets/images')));
 
 // Health check endpoint
 app.get('/api/health', (req, res) => {
@@ -57,6 +61,13 @@ app.use((err, req, res, next) => {
     error: process.env.NODE_ENV === 'production' ? null : err.message
   });
 });
+
+// Update your CORS configuration in server.js
+app.use(cors({
+  origin: process.env.FRONTEND_URL || '*',
+  methods: ['GET', 'POST', 'PUT', 'DELETE'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-Session-ID'] // Add X-Session-ID here
+}));
 
 // 404 handler
 app.use('*', (req, res) => {

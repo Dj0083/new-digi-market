@@ -1,6 +1,7 @@
 // config/database.js - Cleaned MySQL Database Configuration
 const mysql = require('mysql2');
 const path = require('path');
+
 require('dotenv').config({ path: path.join(__dirname, '../.env') });
 
 console.log('🔧 Loading database configuration...');
@@ -9,11 +10,14 @@ console.log('Environment variables loaded:', {
   DB_PORT: process.env.DB_PORT,
   DB_USER: process.env.DB_USER,
   DB_NAME: process.env.DB_NAME,
-  DB_PASSWORD: process.env.DB_PASSWORD ? '***set***' : 'empty',
+  DB_PASSWORD: process.env.DB_PASSWORD ? '***set***' : 'root',
   port: process.env.DB_PORT || 3306,
   waitForConnections: true,
   connectionLimit: 10,
   queueLimit: 0,
+  acquireTimeout: 60000,
+  timeout: 60000,
+  reconnect: true
 });
 
 // Database configuration
@@ -59,6 +63,8 @@ const testConnection = async () => {
     } catch (queryError) {
       console.error('⚠️ Test info query failed:', queryError.message);
     }
+
+    
 
     // Check if marketplace database exists
     const [databases] = await connection.query('SHOW DATABASES'); // use query() here
@@ -134,3 +140,4 @@ module.exports = {
   getConnection,
   testConnection
 };
+

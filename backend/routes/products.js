@@ -1,113 +1,150 @@
+// GET /api/products/category/:categoryId - Fetch products by category
 const express = require('express');
+const { getConnection } = require('../config/database');
 const router = express.Router();
 
-// GET all orders (for current user)
-router.get('/', (req, res) => {
-    try {
-        res.json({ 
-            success: true, 
-            message: 'Orders retrieved successfully', 
-            data: [] 
-        });
-    } catch (error) {
-        res.status(500).json({
-            success: false,
-            message: 'Error retrieving orders',
-            error: error.message
-        });
-    }
-});
+router.get('/category/:categoryId', async (req, res) => {
+  let connection;
+  try {
+    const { categoryId } = req.params;
+    const { page = 1, limit = 20, sortBy = 'title' } = req.query;
 
-// GET single order by ID
-router.get('/:id', (req, res) => {
-    try {
-        const { id } = req.params;
-        res.json({ 
-            success: true, 
-            message: 'Order retrieved successfully', 
-            data: { 
-                id, 
-                status: 'pending', 
-                items: [],
-                total: 0,
-                createdAt: new Date().toISOString()
-            } 
-        });
-    } catch (error) {
-        res.status(500).json({
-            success: false,
-            message: 'Error retrieving order',
-            error: error.message
-        });
-    }
-});
+    console.log('📂 PRODUCTS BY CATEGORY API CALLED - Category ID:', categoryId);
 
-// POST create new order
-router.post('/', (req, res) => {
-    try {
-        const orderData = req.body;
-        res.status(201).json({ 
-            success: true, 
-            message: 'Order created successfully', 
-            data: { 
-                id: Date.now(), 
-                status: 'pending',
-                createdAt: new Date().toISOString(),
-                ...orderData 
-            } 
-        });
-    } catch (error) {
-        res.status(500).json({
-            success: false,
-            message: 'Error creating order',
-            error: error.message
-        });
+    // Validate categoryId
+    if (!categoryId || isNaN(categoryId)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid category ID provided'
+      });
     }
-});
 
-// PUT update order status
-router.put('/:id/status', (req, res) => {
-    try {
-        const { id } = req.params;
-        const { status } = req.body;
-        res.json({ 
-            success: true, 
-            message: 'Order status updated successfully', 
-            data: { 
-                id, 
-                status,
-                updatedAt: new Date().toISOString()
-            } 
-        });
-    } catch (error) {
-        res.status(500).json({
-            success: false,
-            message: 'Error updating order status',
-            error: error.message
-        });
+    // Get connection
+    connection = await getConnection();
+    console.log('✅ Database connection created successfully');
+
+    // Parse safe integers for pagination
+    const pageNum = parseInt(page) || 1;
+    const limitNum = parseInt(limit) || 20;
+    const offset = (pageNum - 1) * limitNum;
+
+    // Build sort clause
+    let orderClause = 'ORDER BY ';
+    switch (sortBy) {
+      case 'price_low':
+      case 'price_asc':
+        orderClause += 'p.price ASC';
+        break;
+      case 'price_high':
+      case 'price_desc':
+        orderClause += 'p.price DESC';
+        break;
+      case 'created_at':
+      case 'newest':
+        orderClause += 'p.created_at DESC';
+        break;
+      case 'title':
+      case 'name':
+      default:
+        orderClause += 'p.title ASC';
+        break;
     }
-});
 
-// DELETE cancel order
-router.delete('/:id', (req, res) => {
-    try {
-        const { id } = req.params;
-        res.json({ 
-            success: true, 
-            message: 'Order cancelled successfully', 
-            data: { 
-                id,
-                status: 'cancelled',
-                cancelledAt: new Date().toISOString()
-            } 
-        });
-    } catch (error) {
-        res.status(500).json({
-            success: false,
-            message: 'Error cancelling order',
-            error: error.message
-        });
+    // ✅ FIX: Use LIMIT ?, ? instead of LIMIT ? OFFSET ?
+    const productsQuery = `
+      SELECT 
+        p.id,
+        p.user_id,
+        p.category_id,
+        p.title,
+        p.description,
+        p.price,
+        p.stock_quantity,
+        p.image_url,
+        p.status,
+        p.created_at,
+        c.name as category_name
+      FROM products p
+      LEFT JOIN categories c ON p.category_id = c.id
+      WHERE p.category_id = ? 
+        AND p.status = 'active'
+        AND p.stock_quantity > 0
+      ${orderClause}
+      LIMIT ${Number(offset)}, ${Number(limitNum)}
+    `;
+
+    const countQuery = `
+      SELECT COUNT(*) as total
+      FROM products p
+      WHERE p.category_id = ? 
+        AND p.status = 'active'
+        AND p.stock_quantity > 0
+    `;
+
+    console.log('🔍 Executing products query for category:', categoryId);
+    console.log('📊 Query params:', { categoryId, offset, limitNum });
+
+    // ✅ Parameters: [categoryId, offset, limitNum]
+    const [productsResult] = await connection.execute(productsQuery, [
+      parseInt(categoryId),
+       
+    ]);
+
+    const [countResult] = await connection.execute(countQuery, [
+      parseInt(categoryId),
+      
+    ]);
+
+    const products = productsResult || [];
+    const totalProducts = countResult[0]?.total || 0;
+
+    console.log('📊 Products found:', products.length);
+    console.log('📊 Total products in category:', totalProducts);
+
+    const totalPages = Math.ceil(totalProducts / limitNum);
+
+    const formattedProducts = products.map(product => ({
+      id: product.id,
+      user_id: product.user_id,
+      category_id: product.category_id,
+      title: product.title,
+      description: product.description || 'No description available',
+      price: parseFloat(product.price) || 0,
+      stock_quantity: product.stock_quantity || 0,
+      image_url: product.image_url,
+      status: product.status,
+      created_at: product.created_at,
+      category_name: product.category_name
+    }));
+
+    res.json({
+      success: true,
+      products: formattedProducts,
+      category_id: parseInt(categoryId),
+      total_count: totalProducts,
+      pagination: {
+        currentPage: pageNum,
+        totalPages,
+        totalProducts,
+        hasNextPage: pageNum < totalPages,
+        hasPrevPage: pageNum > 1,
+        limit: limitNum
+      },
+      message: `Found ${formattedProducts.length} products in this category`
+    });
+
+  } catch (error) {
+    console.error('❌ Error fetching products by category:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to fetch products',
+      error: error.message
+    });
+  } finally {
+    if (connection) {
+      connection.release();
+      console.log('✅ Database connection closed');
     }
+  }
 });
-
 module.exports = router;

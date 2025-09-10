@@ -171,9 +171,12 @@ router.get('/', authenticateToken, async (req, res) => {
     query += ` GROUP BY o.id ORDER BY o.created_at DESC`;
 
     // Pagination
-    const offset = (parseInt(page) - 1) * parseInt(limit);
-    query += ` LIMIT ? OFFSET ?`;
-    queryParams.push(parseInt(limit), offset);
+    const pageNum = parseInt(page) || 1;
+    const limitNum = parseInt(limit) || 20;
+    const offset = (pageNum - 1) * limitNum;
+
+    query += ` LIMIT ?, ?`;
+    queryParams.push(limitNum, offset);
 
     const [orders] = await db.execute(query, queryParams);
 

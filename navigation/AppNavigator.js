@@ -12,9 +12,9 @@ import SplashScreen from '../src/screens/SplashScreen';
 import LoginScreen from '../src/screens/auth/LoginScreen';
 import RegisterScreen from '../src/screens/auth/RegisterScreen';
 import HomeScreen from '../src/screens/HomeScreen';
-import ProductListScreen from '../src/screens/ProductListScreen';
+import ProductListScreen from '../src/screens/ProductsScreen';
 import ProductDetailScreen from '../src/screens/ProductDetailScreen';
-import SearchScreen from '../src/screens/SearchScreen';
+import ProductsScreen from '../src/screens/ProductsScreen';
 import CartScreen from '../src/screens/CartScreen';
 import CheckoutScreen from '../src/screens/CheckoutScreen';
 import OrderHistoryScreen from '../src/screens/OrderHistoryScreen';
@@ -27,6 +27,7 @@ import PaymentMethodScreen from '../src/screens/PaymentMethodScreen';
 import HelpCenterScreen from '../src/screens/HelpCenterScreen';
 import ChatWithUsScreen from '../src/screens/ChatWithUsScreen';  
 import SettingsScreen from '../src/screens/SettingsScreen';
+
 const Stack = createStackNavigator();
 const Tab = createBottomTabNavigator();
 
@@ -41,8 +42,8 @@ const TabNavigator = () => {
             case 'Home':
               iconName = 'home';
               break;
-            case 'Search':
-              iconName = 'search';
+            case 'Category':
+              iconName = 'category';
               break;
             case 'Cart':
               iconName = 'shopping-cart';
@@ -64,7 +65,7 @@ const TabNavigator = () => {
       })}
     >
       <Tab.Screen name="Home" component={HomeScreen} />
-      <Tab.Screen name="Search" component={SearchScreen} />
+      <Tab.Screen name="Category" component={CategoryScreen} />
       <Tab.Screen name="Cart" component={CartScreen} />
       <Tab.Screen name="Orders" component={OrderHistoryScreen} />
       <Tab.Screen name="Profile" component={ProfileScreen} />
@@ -93,7 +94,7 @@ const MainStack = () => {
       <Stack.Screen name="Checkout" component={CheckoutScreen} />
       
       <Stack.Screen name="Review" component={ReviewScreen} />
-      <Stack.Screen name="Category" component={CategoryScreen} />
+      
       <Stack.Screen name="Home" component={HomeScreen} />
       <Stack.Screen name="Profile" component={ProfileScreen} />
       <Stack.Screen name="EditProfile" component={EditProfileScreen} />
@@ -108,6 +109,12 @@ const MainStack = () => {
   name="OrderDetailScreen" 
   component={OrderDetailScreen}
   options={{ headerShown: false }}
+/>
+
+<Stack.Screen 
+  name="Categories" 
+  component={CategoryScreen} 
+  options={{ headerShown: false }} 
 />
 <Stack.Screen 
   name="HelpCenterScreen" 
@@ -124,6 +131,38 @@ const MainStack = () => {
   component={SettingsScreen}
   options={{ headerShown: false }}
 />
+
+
+  <Stack.Screen name="Cart" 
+  component={CartScreen}
+  options={{ headerShown: false }}
+   />
+
+
+<Stack.Screen 
+            name="Products" 
+            component={ProductsScreen}
+            options={{
+              title: 'Products',
+              // Custom transition animation
+              transitionSpec: {
+                open: {
+                  animation: 'timing',
+                  config: {
+                    duration: 300,
+                  },
+                },
+                close: {
+                  animation: 'timing',
+                  config: {
+                    duration: 250,
+                  },
+                },
+              },
+            }}
+          />
+
+          
       
     </Stack.Navigator>
     

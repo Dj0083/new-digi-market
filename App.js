@@ -11,6 +11,8 @@ import { CartProvider } from './src/context/CartContext';
 // Navigation
 import AppNavigator from './navigation/AppNavigator';
 
+console.log('📦 Product routes loaded successfully');
+
 const queryClient = new QueryClient();
 
 // Create a wrapper component to ensure proper context nesting
